@@ -1,7 +1,7 @@
 name: smschi_sdk
 description: Server-side Dart client for the SMSchi public SMS API.
 version: 0.1.0
-publish_to: none
+homepage: https://smschi.uz
 environment:
   sdk: '>=3.4.0 <4.0.0'
 dev_dependencies:

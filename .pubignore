@@ -2,3 +2,5 @@
 artifacts/
 .pub-cache/
 build/
+# Tests and their loopback TLS fixtures stay in Git, not in the public package.
+test/
