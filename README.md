@@ -1,12 +1,33 @@
 # smschi_sdk
 
+[![pub.dev](https://img.shields.io/pub/v/smschi_sdk)](https://pub.dev/packages/smschi_sdk)
+
+**SDK SMSchi:** [JavaScript / TypeScript · npm](https://www.npmjs.com/package/@smschi/sdk) · [Python · PyPI](https://pypi.org/project/smschi-sdk/) · [Dart · pub.dev](https://pub.dev/packages/smschi_sdk)
+
 Dart SDK SMSchi **0.1.0**, MIT. Для доверенного сервера / Dart VM, Dart **≥3.4.0 <4.0.0**. Runtime-зависимостей нет: используется `dart:io HttpClient`, Flutter SDK dependency отсутствует. Это **не browser/web SDK**. Возможность использования во Flutter mobile/desktop не означает сертифицированную совместимость с устройствами: такие платформы здесь не проверены.
 
 **Не встраивайте общий платформенный API-ключ в распространяемое приложение.** Для мобильного/desktop-клиента используйте свой доверенный backend proxy. Не храните ключ в исходниках, URL, репозитории или логах.
 
-## Локальная установка
+## Установка из pub.dev
 
-Пакет не опубликован; `publish_to: none` блокирует случайную загрузку. Никаких команд установки с pub.dev или вымышленных GitHub URL здесь нет. Распакуйте полученный исходный архив рядом со своим Dart-проектом (каталог SDK должен называться `smschi-dart-sdk`). В `pubspec.yaml` приложения:
+Пакет **[smschi_sdk 0.1.0 опубликован в pub.dev](https://pub.dev/packages/smschi_sdk)**. Исходники доступны в [GitHub](https://github.com/Ipilot7/smschi-dart-sdk).
+
+Из каталога вашего Dart-проекта:
+
+```sh
+dart pub add smschi_sdk
+```
+
+Или добавьте зависимость в `pubspec.yaml` и выполните `dart pub get`:
+
+```yaml
+dependencies:
+  smschi_sdk: ^0.1.0
+```
+
+## Локальная установка для разработки
+
+Для работы с исходниками клонируйте репозиторий или распакуйте исходный архив рядом со своим Dart-проектом (каталог SDK должен называться `smschi-dart-sdk`). В `pubspec.yaml` приложения:
 
 ```yaml
 dependencies:
