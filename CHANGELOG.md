@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Added healthCheck(), a dedicated User-Agent and Cloudflare error reporting.
+- Accept versioned base URLs and poll every three seconds by default.
+
 ## 0.1.0
 
 - Initial local Dart VM SDK for the public SMSchi API.

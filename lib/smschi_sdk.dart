@@ -53,7 +53,7 @@ class SmschiApiError extends SmschiError {
       this.details,
       this.retryAfter,
       this.rateLimit = const RateLimit()})
-      : super(code, 'SMSchi API request failed');
+      : super(code, 'SMSchi API request failed (HTTP $status, $code)');
 }
 
 Never _argument() => throw ArgumentError('Invalid SMSchi input');
@@ -77,7 +77,8 @@ String _base(String value) {
   try {
     return _baseChecked(value);
   } catch (_) {
-    _argument();
+    throw ArgumentError(
+        'Invalid baseUrl. Use HTTPS or loopback HTTP without credentials, query or fragment.');
   }
 }
 
@@ -101,7 +102,9 @@ String _baseChecked(String value) {
       (u.scheme != 'https' &&
           !(u.scheme == 'http' &&
               ['localhost', '127.0.0.1', '::1'].contains(u.host)))) _argument();
-  final path = u.path.replaceAll(RegExp(r'/+$'), '');
+  final path = u.path
+      .replaceFirst(RegExp(r'/+$'), '')
+      .replaceFirst(RegExp(r'/+api/v1$'), '');
   if (Uri.decodeComponent(path).endsWith('/api/v1')) _argument();
   return '${u.origin}$path';
 }
@@ -129,10 +132,17 @@ class SmschiClient {
         _transport = transport ?? NativeSmschiTransport() {
     if (!apiKey.startsWith('smk_') ||
         apiKey.length <= 4 ||
-        apiKey.codeUnits.any((c) => c < 33 || c > 126)) _argument();
+        apiKey.codeUnits.any((c) => c < 33 || c > 126))
+      throw ArgumentError('A valid smk_ API key is required');
     _duration(timeout);
     _duration(retryDelay, zero: true, max: 60000000);
     if (maxRetries < 0 || maxRetries > 3) _argument();
+  }
+
+  /// Checks the API key and connection, including accounts with no SIMs.
+  Future<bool> healthCheck({Duration? timeout}) async {
+    await sims.list(timeout: timeout);
+    return true;
   }
 
   /// Releases local resources; never cancels SMS already queued on the server.
@@ -176,6 +186,7 @@ class SmschiClient {
                   Uri.parse('$_baseUrl/api/v1$path'),
                   {
                     'Accept': 'application/json',
+                    'User-Agent': 'SMSchi-Dart/0.1.1',
                     if (path != '/tariffs') 'X-API-Key': _apiKey,
                     if (input != null) 'Content-Type': 'application/json',
                   },
@@ -252,7 +263,11 @@ class SmschiClient {
               RegExp(r'^[A-Z][A-Z0-9_]{0,63}$').hasMatch(rawCode) &&
               !rawCode.contains('\n')
           ? rawCode
-          : 'HTTP_${response.status}';
+          : response.status == 403 &&
+                  ascii.decode(response.body, allowInvalid: true).trim() ==
+                      'error code: 1010'
+              ? 'CLOUDFLARE_1010'
+              : 'HTTP_${response.status}';
       throw SmschiApiError(
           status: response.status,
           code: code,
@@ -272,7 +287,7 @@ class SmsResource {
   SmsResource._(this._client);
   Future<SmsMessage> wait(String id,
       {String until = 'sent',
-      Duration pollInterval = const Duration(seconds: 1),
+      Duration pollInterval = const Duration(seconds: 3),
       Duration timeout = const Duration(seconds: 60)}) async {
     _identifier(id);
     if (!['sent', 'delivered'].contains(until)) _argument();

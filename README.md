@@ -4,13 +4,21 @@
 
 **SDK SMSchi:** [JavaScript / TypeScript · npm](https://www.npmjs.com/package/@smschi/sdk) · [Python · PyPI](https://pypi.org/project/smschi-sdk/) · [Dart · pub.dev](https://pub.dev/packages/smschi_sdk)
 
-Dart SDK SMSchi **0.1.0**, MIT. Для доверенного сервера / Dart VM, Dart **≥3.4.0 <4.0.0**. Runtime-зависимостей нет: используется `dart:io HttpClient`, Flutter SDK dependency отсутствует. Это **не browser/web SDK**. Возможность использования во Flutter mobile/desktop не означает сертифицированную совместимость с устройствами: такие платформы здесь не проверены.
+Dart SDK SMSchi **0.1.1**, MIT. Для доверенного сервера / Dart VM, Dart **≥3.4.0 <4.0.0**. Runtime-зависимостей нет: используется `dart:io HttpClient`, Flutter SDK dependency отсутствует. Это **не browser/web SDK**. Возможность использования во Flutter mobile/desktop не означает сертифицированную совместимость с устройствами: такие платформы здесь не проверены.
 
 **Не встраивайте общий платформенный API-ключ в распространяемое приложение.** Для мобильного/desktop-клиента используйте свой доверенный backend proxy. Не храните ключ в исходниках, URL, репозитории или логах.
 
+## Проверка подключения в версии 0.1.1
+
+Вызов `await client.healthCheck()` выполняет `GET /api/v1/sims` и возвращает `true` даже при пустом списке SIM. Ошибка запроса вызывает исключение. Проверка расходует лимит ключа и не гарантирует готовность телефона к отправке. Для этого проверьте поле `available` у SIM.
+
+Можно передать `https://smschi.uz` или `https://smschi.uz/api/v1`. При HTTP 401 проверьте полный ключ `smk_…`. Код `CLOUDFLARE_1010` означает, что Cloudflare отклонил HTTP-клиент. SDK передаёт свой User-Agent.
+
+`sms.wait()` по умолчанию проверяет статус каждые 3 секунды. При HTTP 429 учитывайте `Retry-After` и увеличьте интервал при параллельных ожиданиях. Если отправка завершилась тайм-аутом, проверьте историю перед повторной отправкой.
+
 ## Установка из pub.dev
 
-Пакет **[smschi_sdk 0.1.0 опубликован в pub.dev](https://pub.dev/packages/smschi_sdk)**. Исходники доступны в [GitHub](https://github.com/Ipilot7/smschi-dart-sdk).
+Пакет **[smschi_sdk на pub.dev](https://pub.dev/packages/smschi_sdk)**. Исходники доступны в [GitHub](https://github.com/Ipilot7/smschi-dart-sdk).
 
 Из каталога вашего Dart-проекта:
 
@@ -22,7 +30,7 @@ dart pub add smschi_sdk
 
 ```yaml
 dependencies:
-  smschi_sdk: ^0.1.0
+  smschi_sdk: ^0.1.1
 ```
 
 ## Локальная установка для разработки
@@ -66,7 +74,7 @@ try {
 ## Конфигурация и время
 
 - `apiKey`: вся строка должна начинаться с `smk_`, затем ≥1 печатного ASCII-символа U+0021–U+007E; whitespace, любые control-символы и завершающий перевод строки запрещены. Только `X-API-Key`, не JWT/Bearer.
-- `baseUrl`: origin и необязательный deployment prefix **без `/api/v1`**. HTTPS обязателен, HTTP допустим только для `localhost`, `127.0.0.1`, `::1`. Userinfo (даже пустой), query, fragment, control-символы и backslash запрещены. Префикс сохраняется; ID сообщения кодируется как один сегмент, пустой ID, `.` и `..` отклоняются.
+- `baseUrl`: origin и необязательный deployment prefix с необязательным окончанием `/api/v1`. HTTPS обязателен, HTTP допустим только для `localhost`, `127.0.0.1`, `::1`. Userinfo (даже пустой), query, fragment, control-символы и backslash запрещены. Префикс сохраняется; ID сообщения кодируется как один сегмент, пустой ID, `.` и `..` отклоняются.
 - Все времена — **`Duration`, а не числа секунд или миллисекунд**. `Duration(seconds: 15)` = 15 секунд; `Duration(milliseconds: 250)` = четверть секунды. `timeout` по умолчанию 15 секунд, положительный, максимум 2147483647 миллисекунд. Поддерживается микросекундная точность `Duration`, но таймеры/планировщик не обещают такую точность пробуждения.
 - `maxRetries`: целое 0–3, по умолчанию 0. Только GET.
 - `retryDelay`: 0–60 секунд, по умолчанию 250 мс, экспоненциальный backoff. Запрещён отрицательный `Duration`.
@@ -82,7 +90,7 @@ try {
 | `sms.send(to: ..., body: ..., simId: ..., deviceId: ..., fromNumber: ...)` | POST `/api/v1/sms` | `SendSmsResponse` |
 | `sms.sendBatch(List<SendSmsInput>)` | один POST `/api/v1/sms`, `{messages: [...]}` | `SendSmsResponse` |
 | `sms.get(id)` | GET `/api/v1/sms/:id` | `SmsMessage` |
-| `sms.wait(id, until: 'sent', pollInterval: Duration(seconds: 1), timeout: Duration(seconds: 60))` | повторные GET | `SmsMessage` |
+| `sms.wait(id, until: 'sent', pollInterval: Duration(seconds: 3), timeout: Duration(seconds: 60))` | повторные GET | `SmsMessage` |
 | `sims.list()` | GET `/api/v1/sims` | `List<Sim>` (серверный array) |
 | `devices.list()` | GET `/api/v1/devices` | `List<Device>` (серверный array) |
 | `tariffs.list()` | GET `/api/v1/tariffs` | `TariffListResponse`, поле `items` |

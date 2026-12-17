@@ -29,8 +29,8 @@ void main() {
     'https://@x',
     'https://x/\n',
     'https://x\\y',
-    'https://x/api/v1',
-    'https://x/p/api/v1/',
+    'https://x/api/v1/api/v1',
+    'https://x/p/api/v1/api/v1/',
     'https://x:bad',
     'https://x:99999999999999999999999',
     'not a URL'
